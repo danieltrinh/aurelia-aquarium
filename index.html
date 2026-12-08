@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:," />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelia — Living Aquarium</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main id="app">
+    <canvas id="aquarium-canvas" aria-label="Aurelia Living Aquarium"></canvas>
+
+    <!-- Optional Minimal Screensaver Clock (stays softly visible in screensaver mode if enabled) -->
+    <div id="screensaver-clock" class="screensaver-clock hidden" aria-hidden="true">
+      <div id="clock-time" class="clock-time">12:00</div>
+      <div id="clock-subtitle" class="clock-subtitle">Aurelia Reef · Sunlit Day</div>
+    </div>
+
+    <!-- Unified Top-Center Notification & Documentary Caption Stack (never blocks bottom creatures!) -->
+    <div id="top-notifs" class="top-notifs" aria-live="polite">
+      <div id="toast-container" class="toast-container"></div>
+      <div id="doc-caption" class="doc-caption hidden"></div>
+    </div>
+
+    <!-- Subtle Photo Mode Shutter Flash -->
+    <div id="photo-flash" class="photo-flash" aria-hidden="true"></div>
+
+    <!-- Subtle Restore HUD Pill (appears faintly on mouse move when HUD is manually hidden) -->
+    <button id="btn-restore-hud" class="glass-pill restore-hud-btn hidden" title="Show controls (H)">
+      <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M2.5 10C4.6 6.5 7.2 5 10 5C12.8 5 15.4 6.5 17.5 10C15.4 13.5 12.8 15 10 15C7.2 15 4.6 13.5 2.5 10Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.3" fill="currentColor"/></svg>
+      <span>Show Menu (H)</span>
+    </button>
+
+    <!-- Auto-Hiding HUD Layer -->
+    <div id="hud-layer" class="hud-layer">
+      <!-- Top-Left Status Strip -->
+      <header class="top-bar">
+        <div class="glass-pill brand-pill">
+          <span class="brand-dot"></span>
+          <span class="brand-title">Aurelia</span>
+          <span class="divider"></span>
+          <span class="stat-chip" title="Living fish in tank"><strong id="stat-fish">0</strong> fish</span>
+          <span class="stat-chip" title="Incubating eggs"><strong id="stat-eggs">0</strong> eggs</span>
+          <span class="stat-chip" title="Water clarity"><strong id="stat-clarity">98%</strong> clear</span>
+          <span class="divider time-divider"></span>
+          <span id="stat-lighting" class="time-pill">Sunlit Day</span>
+        </div>
+
+        <button id="caretaker-status-pill" class="glass-pill caretaker-pill" title="Open AURA AI Caretaker">
+          <span id="aura-dot" class="aura-dot active"></span>
+          <span class="aura-label">AURA</span>
+          <span id="aura-status-text" class="aura-status">Observing</span>
+        </button>
+      </header>
+
+      <!-- Floating Fish Inspector Card -->
+      <aside id="fish-inspector" class="glass-card fish-inspector hidden" aria-label="Fish Inspector">
+        <div class="card-header">
+          <div class="fish-title-group">
+            <input id="inspect-name" class="fish-name-input" type="text" maxlength="20" aria-label="Fish name" />
+            <div class="fish-subline">
+              <span id="inspect-species">Neon Tetra</span>
+              <span id="inspect-mutation" class="mutation-badge">Classic</span>
+            </div>
+          </div>
+          <button id="close-inspector" class="icon-btn-sm" title="Close">✕</button>
+        </div>
+        <div class="inspector-grid">
+          <div class="meta-cell"><span>Stage</span><strong id="inspect-stage">Adult</strong></div>
+          <div class="meta-cell"><span>Generation</span><strong id="inspect-gen">Gen 1</strong></div>
+          <div class="meta-cell"><span>Activity</span><strong id="inspect-state">Schooling</strong></div>
+          <div class="meta-cell"><span>Offspring</span><strong id="inspect-offspring">0</strong></div>
+        </div>
+        <div id="inspect-lineage" class="lineage-pill">Reef Founder · Wild Lineage</div>
+        <div class="meter-group">
+          <div class="meter-row">
+            <span>Satiation</span>
+            <div class="meter-track"><div id="inspect-hunger-bar" class="meter-fill satiation"></div></div>
+          </div>
+          <div class="meter-row">
+            <span>Vitality &amp; Mood</span>
+            <div class="meter-track"><div id="inspect-mood-bar" class="meter-fill mood"></div></div>
+          </div>
+        </div>
+        <p id="inspect-desc" class="inspect-desc"></p>
+        <div class="exhibit-plaque">
+          <div class="plaque-header">Exhibit Plaque</div>
+          <div class="plaque-meta">
+            <div><span>Native Region</span><strong id="plaque-region">—</strong></div>
+            <div><span>Real-Life Size</span><strong id="plaque-size">—</strong></div>
+          </div>
+          <p id="plaque-fact" class="plaque-fact"></p>
+        </div>
+        <div class="inspector-actions">
+          <button id="btn-follow-fish" class="action-btn primary follow-btn">Follow</button>
+          <button id="btn-courtship-lure" class="action-btn lure-btn" title="Invite a compatible adult mate into a courtship dance">♥ Pair</button>
+          <button id="btn-rehome-fish" class="action-btn danger rehome-btn" title="Gently rehome this creature to a sister reef">Rehome</button>
+        </div>
+      </aside>
+
+      <!-- Expandable Drawer Panel (Species / AI Caretaker / Tank Settings) -->
+      <section id="drawer-panel" class="glass-card drawer-panel hidden" aria-label="Aquarium Controls">
+        <div class="drawer-header">
+          <h2 id="drawer-title">Add Species</h2>
+          <button id="close-drawer" class="icon-btn-sm" title="Close panel">✕</button>
+        </div>
+
+        <!-- Species Spawner + Collector's Almanac Tab -->
+        <div id="drawer-species" class="drawer-content hidden">
+          <div class="species-toolbar">
+            <div id="species-subtabs" class="segmented-group compact-seg">
+              <button data-subtab="spawn" class="seg-btn active">22 Species</button>
+              <button data-subtab="almanac" class="seg-btn">Almanac</button>
+            </div>
+            <div id="spawn-controls-bar" class="species-toolbar-actions">
+              <div id="spawn-stage-buttons" class="segmented-group compact-seg">
+                <button data-stage="adult" class="seg-btn active">Adult</button>
+                <button data-stage="fry" class="seg-btn">Baby Fry</button>
+              </div>
+              <button id="btn-balance-species" class="action-btn" title="Trim overcrowded species back to balanced reef levels">Balance Tank</button>
+            </div>
+          </div>
+          <div id="species-grid" class="species-grid"></div>
+          <div id="almanac-view" class="almanac-view hidden">
+            <div class="almanac-header-bar">
+              <div>
+                <strong id="almanac-progress-text">0 / 80 Variants Discovered</strong>
+                <span class="drawer-hint">Hatch &amp; discover Classic, Golden, Pearl Albino, Bioluminescent &amp; Empress Giant lines.</span>
+              </div>
+              <div class="almanac-bar-track"><div id="almanac-bar-fill" class="almanac-bar-fill"></div></div>
+            </div>
+            <div id="almanac-grid" class="almanac-grid"></div>
+          </div>
+        </div>
+
+        <!-- Decor Studio & Aquascaping Tab -->
+        <div id="drawer-decor" class="drawer-content hidden">
+          <div class="setting-block">
+            <div class="section-label">Aquascape Biome Theme</div>
+            <div id="biome-buttons" class="segmented-group">
+              <button data-biome="reef" class="seg-btn active">Tropical Reef</button>
+              <button data-biome="zen" class="seg-btn">Zen Moss Pond</button>
+              <button data-biome="abyss" class="seg-btn">Abyssal Ruins</button>
+              <button data-biome="kelp" class="seg-btn">Kelp Cathedral</button>
+            </div>
+          </div>
+          <p class="drawer-hint">Place props onto the sand bed in your current view. Switch to <b>Pan</b> or drag any placed prop along the floor to rearrange it (right-click a prop to remove it).</p>
+          <div class="decor-grid">
+            <button class="decor-card" data-decor="treasure_chest">
+              <strong>Bubbling Treasure Chest</strong>
+              <span>Opens slowly to reveal golden shimmer &amp; rising bubble bursts</span>
+            </button>
+            <button class="decor-card" data-decor="stone_lantern">
+              <strong>Mossy Stone Lantern</strong>
+              <span>Zen Toro lantern with a warm glowing core at twilight &amp; night</span>
+            </button>
+            <button class="decor-card" data-decor="shipwreck">
+              <strong>Sunken Ship Bow</strong>
+              <span>Weathered timber bow jutting dramatically from the reef sand</span>
+            </button>
+            <button class="decor-card" data-decor="crystal_cluster">
+              <strong>Bioluminescent Crystals</strong>
+              <span>Ethereal aqua-violet quartz spires illuminating the dark reef</span>
+            </button>
+            <button class="decor-card" data-decor="anemone">
+              <strong>Living Sea Anemone</strong>
+              <span>Adds a swaying coral home that Clownfish immediately adopt</span>
+            </button>
+          </div>
+          <div class="aura-actions-row">
+            <button id="btn-trim-plants" class="action-btn primary">Trim Overgrown Plants</button>
+            <button id="btn-clear-decor" class="action-btn danger">Clear Placed Props</button>
+          </div>
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <div>
+                <strong>Wave Maker / Current Jet</strong>
+                <span>Sends gentle directional currents swaying plants, bubbles &amp; fish</span>
+              </div>
+              <input type="checkbox" id="toggle-wavemaker" />
+            </label>
+          </div>
+        </div>
+
+        <!-- AI Caretaker (AURA) Tab -->
+        <div id="drawer-caretaker" class="drawer-content hidden">
+          <div class="aura-hero">
+            <div>
+              <div class="aura-hero-title">AURA — Autonomous Caretaker</div>
+              <p id="aura-thought" class="aura-thought">Watching over Aurelia Reef...</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-aura-master" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Caretaker Personality</div>
+            <div id="personality-buttons" class="segmented-group">
+              <button data-personality="curator" class="seg-btn">Reef Curator</button>
+              <button data-personality="zen" class="seg-btn active">Zen Guardian</button>
+              <button data-personality="naturalist" class="seg-btn">Wild Naturalist</button>
+              <button data-personality="breeder" class="seg-btn">Master Breeder</button>
+            </div>
+          </div>
+
+          <div class="aura-actions-row">
+            <button id="btn-aura-diver" class="action-btn primary">Send Scuba Diver</button>
+            <button id="btn-aura-feed" class="action-btn">Feed Community</button>
+            <button id="btn-aura-clean" class="action-btn">Algae Scrubber</button>
+            <button id="btn-aura-oxygen" class="action-btn">Oxygen Surge</button>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <div>
+                <strong>Auto-Feed Community</strong>
+                <span>Sprinkles flakes &amp; sinking pellets when fish get hungry</span>
+              </div>
+              <input type="checkbox" id="toggle-aura-feed" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Auto-Clean Glass &amp; Water</strong>
+                <span>Launches the magnetic algae sweeper &amp; maintains clarity</span>
+              </div>
+              <input type="checkbox" id="toggle-aura-clean" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Smart Predator Satiation</strong>
+                <span>Drops shrimp treats for hungry Lionfish to protect small fish</span>
+              </div>
+              <input type="checkbox" id="toggle-aura-predator" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Auto-Balance Population</strong>
+                <span>Restocks depleted schools &amp; rehomes excess fish cleanly</span>
+              </div>
+              <input type="checkbox" id="toggle-aura-balance" checked />
+            </label>
+          </div>
+
+          <div class="aura-log-section">
+            <div class="section-label">Caretaker Journal</div>
+            <ul id="aura-log-list" class="aura-log-list"></ul>
+          </div>
+        </div>
+
+        <!-- Tank & Atmosphere Settings Tab -->
+        <div id="drawer-settings" class="drawer-content hidden">
+          <div class="setting-block">
+            <div class="section-label">Lighting &amp; Sky</div>
+            <div id="lighting-buttons" class="segmented-group">
+              <button data-light="auto" class="seg-btn active">Auto Cycle</button>
+              <button data-light="realtime" class="seg-btn">Real Time</button>
+              <button data-light="morning" class="seg-btn">Sunlit</button>
+              <button data-light="golden" class="seg-btn">Golden</button>
+              <button data-light="twilight" class="seg-btn">Twilight</button>
+              <button data-light="midnight" class="seg-btn">Biolum Night</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Surface Weather</div>
+            <div id="weather-buttons" class="segmented-group">
+              <button data-weather="calm" class="seg-btn active">Calm Glass</button>
+              <button data-weather="rain" class="seg-btn">Gentle Rain</button>
+              <button data-weather="sakura" class="seg-btn">Sakura Petals</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Rare Ocean Events</div>
+            <div id="event-buttons" class="segmented-group">
+              <button data-event="whale" class="seg-btn">Distant Whale</button>
+              <button data-event="bloom" class="seg-btn">Biolum Bloom</button>
+              <button data-event="spawning" class="seg-btn">Coral Spawning</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Simulation Speed</div>
+            <div id="speed-buttons" class="segmented-group">
+              <button data-speed="0.5" class="seg-btn">0.5×</button>
+              <button data-speed="1" class="seg-btn active">1×</button>
+              <button data-speed="2" class="seg-btn">2×</button>
+              <button data-speed="4" class="seg-btn">4×</button>
+            </div>
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <div>
+                <strong>Natural Predation</strong>
+                <span>Hungry predators (Lionfish, Angels) hunt smaller fish &amp; fry</span>
+              </div>
+              <input type="checkbox" id="toggle-predation" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Circle of Life &amp; Recycling</strong>
+                <span>Overcrowded or starving breeds naturally die off and nourish bottom scavengers</span>
+              </div>
+              <input type="checkbox" id="toggle-circle" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Natural Lifespan</strong>
+                <span>Fish age gracefully from fry to elder across generations</span>
+              </div>
+              <input type="checkbox" id="toggle-lifespan" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Panoramic Exhibit Stroll</strong>
+                <span>Gently glides the camera across the wide reef window automatically</span>
+              </div>
+              <input type="checkbox" id="toggle-stroll" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Subtle Emotion &amp; Hunt Cues</strong>
+                <span>Shows clean micro-badges for stalking carnivores, sparring &amp; hunger</span>
+              </div>
+              <input type="checkbox" id="toggle-cues" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Aquarium Documentary Captions</strong>
+                <span>Show gentle nature captions for parenting, sparring, divers &amp; hunts</span>
+              </div>
+              <input type="checkbox" id="toggle-captions" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Screensaver Clock Overlay</strong>
+                <span>Display a delicate frosted clock in the corner while idling</span>
+              </div>
+              <input type="checkbox" id="toggle-clock" />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Ambient Water-Harp Music</strong>
+                <span>Gentle generative chill pentatonic chimes over underwater sound</span>
+              </div>
+              <input type="checkbox" id="toggle-music" checked />
+            </label>
+            <label class="toggle-row">
+              <div>
+                <strong>Subtle Event Notifications</strong>
+                <span>Show brief toasts for hatchings, rare mutations &amp; hunts</span>
+              </div>
+              <input type="checkbox" id="toggle-toasts" checked />
+            </label>
+          </div>
+
+          <div class="stats-summary-row">
+            <div><span>Breeds</span><strong id="summary-diversity">16/16</strong></div>
+            <div><span>Births</span><strong id="summary-births">0</strong></div>
+            <div><span>Hunts</span><strong id="summary-hunts">0</strong></div>
+            <div><span>Recycled</span><strong id="summary-recycled">0</strong></div>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Live Circle-of-Life Population Monitor</div>
+            <div class="graph-shell">
+              <canvas id="population-graph" width="560" height="92" aria-label="Live population graph"></canvas>
+              <div class="graph-legend">
+                <span><i style="background:#38bdf8"></i>Schoolers</span>
+                <span><i style="background:#f472b6"></i>Centerpieces</span>
+                <span><i style="background:#34d399"></i>Cleaners</span>
+                <span><i style="background:#fb7185"></i>Predators</span>
+                <span><i style="background:#c084fc"></i>Megafauna</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <div class="section-label">Curated Exhibit Presets</div>
+            <div id="preset-buttons" class="segmented-group">
+              <button data-preset="monterey" class="seg-btn">Grand Reef</button>
+              <button data-preset="zen" class="seg-btn">Zen Koi Garden</button>
+              <button data-preset="abyss" class="seg-btn">Midnight Abyss</button>
+              <button data-preset="predator" class="seg-btn">Predator Ocean</button>
+            </div>
+          </div>
+
+          <div class="danger-row">
+            <div class="backup-actions">
+              <button id="btn-export-tank" class="action-btn" title="Download a JSON backup of your aquarium">Export JSON</button>
+              <button id="btn-import-tank" class="action-btn" title="Restore a saved aquarium JSON backup">Import JSON</button>
+              <input id="input-import-tank" type="file" accept="application/json,.json" class="hidden" />
+            </div>
+            <button id="btn-reset-tank" class="action-btn danger">Reset Tank</button>
+          </div>
+          <div class="shortcut-hint">Shortcuts: <b>Scroll / + −</b> Zoom · <b>Shift+Drag</b> Pan · <b>F</b> Fullscreen · <b>H</b> Hide HUD · <b>Space</b> Pause</div>
+        </div>
+      </section>
+
+      <!-- Compact 4-Food Selector Pill (appears smoothly when Feed tool is active) -->
+      <div id="food-selector-bar" class="glass-pill food-selector-bar" role="group" aria-label="Select Fish Food">
+        <button class="food-chip active" data-food="flake" title="Tropical Flakes — Tetras, Koi, Clownfish, Angels, Bettas">
+          <span class="food-dot" style="background:#f59e0b"></span><span>Flakes</span>
+        </button>
+        <button class="food-chip" data-food="kelp" title="Kelp Greens &amp; Algae Wafers — Sea Turtles, Snails, Corys, Shrimp, Crabs">
+          <span class="food-dot" style="background:#22c55e"></span><span>Kelp</span>
+        </button>
+        <button class="food-chip" data-food="plankton" title="Live Brine Plankton — Seahorses, Moon Jellies, Baby Fry, Tetras">
+          <span class="food-dot" style="background:#fb923c"></span><span>Plankton</span>
+        </button>
+        <button class="food-chip" data-food="meat" title="Fresh Squid &amp; Fish Chunks — Reef Sharks, Lionfish, Eagle Rays, Axolotls">
+          <span class="food-dot" style="background:#fb7185"></span><span>Squid</span>
+        </button>
+      </div>
+
+      <!-- Bottom Frosted Dock -->
+      <nav class="bottom-dock glass-pill" aria-label="Aquarium Toolbar">
+        <div class="tool-group" role="group" aria-label="Interaction Tools">
+          <button class="dock-btn tool-btn active" data-tool="feed" title="Click tank to drop selected food">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M10 2.5L11.8 7.5L17 9.3L11.8 11.1L10 16.5L8.2 11.1L3 9.3L8.2 7.5L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            <span>Feed</span>
+          </button>
+          <button class="dock-btn tool-btn" data-tool="tap" title="Tap the glass to beckon or startle fish">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.4" fill="currentColor"/><circle cx="10" cy="10" r="6.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>
+            <span>Tap</span>
+          </button>
+          <button class="dock-btn tool-btn" data-tool="wand" title="Swirl a glowing light wand for playful fish to chase!">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M4 16L12.5 7.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.5 3.5L14.4 5.8L16.8 6.5L14.4 7.3L13.5 9.6L12.6 7.3L10.2 6.5L12.6 5.8L13.5 3.5Z" fill="currentColor"/></svg>
+            <span>Wand</span>
+          </button>
+          <button class="dock-btn tool-btn" data-tool="clean" title="Drag across glass to scrub algae">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><circle cx="7.5" cy="11.5" r="3.8" stroke="currentColor" stroke-width="1.6"/><circle cx="13.8" cy="6.8" r="2.3" stroke="currentColor" stroke-width="1.5"/><circle cx="14.5" cy="13.5" r="1.3" fill="currentColor"/></svg>
+            <span>Clean</span>
+          </button>
+          <button class="dock-btn tool-btn" data-tool="inspect" title="Click any creature to inspect, rename & follow">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5" stroke="currentColor" stroke-width="1.6"/><path d="M13 13L17 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>Inspect</span>
+          </button>
+          <button class="dock-btn tool-btn" data-tool="pan" title="Drag to pan around the panoramic aquarium">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M10 3V17M3 10H17M10 3L7.5 5.5M10 3L12.5 5.5M10 17L7.5 14.5M10 17L12.5 14.5M3 10L5.5 7.5M3 10L5.5 12.5M17 10L14.5 7.5M17 10L14.5 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Pan</span>
+          </button>
+        </div>
+
+        <span class="dock-sep"></span>
+
+        <div class="drawer-group">
+          <button class="dock-btn drawer-btn" data-drawer="species" title="16 Species & Collector's Almanac">
+            <span>+ Species</span>
+          </button>
+          <button class="dock-btn drawer-btn" data-drawer="decor" title="Decor Studio, Wave Maker & Plant Trimming">
+            <span>Decor</span>
+          </button>
+          <button class="dock-btn drawer-btn" data-drawer="caretaker" title="AURA AI Caretaker & Scuba Diver">
+            <span>AURA</span>
+          </button>
+          <button class="dock-btn drawer-btn" data-drawer="settings" title="Lighting, weather, population graph & settings">
+            <span>Tank</span>
+          </button>
+        </div>
+
+        <span class="dock-sep"></span>
+
+        <div class="zoom-group" role="group" aria-label="Zoom Controls">
+          <button id="btn-zoom-out" class="dock-btn icon-only" title="Zoom out (-)" aria-label="Zoom out">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M5 10H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button id="btn-zoom-reset" class="dock-btn zoom-label-btn" title="Fit full panoramic tank (0)">100%</button>
+          <button id="btn-zoom-in" class="dock-btn icon-only" title="Zoom in (+)" aria-label="Zoom in">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M10 5V15M5 10H15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <span class="dock-sep"></span>
+
+        <div class="utility-group">
+          <button id="btn-photo" class="dock-btn icon-only" title="Save high-res PNG postcard snapshot" aria-label="Photo snapshot">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><rect x="2.8" y="5.5" width="14.4" height="10.5" rx="2.2" stroke="currentColor" stroke-width="1.5"/><path d="M7 5.5L8.2 3.5H11.8L13 5.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="10" cy="10.7" r="2.7" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+          <button id="btn-mute-notifs" class="dock-btn icon-only active" title="Mute / unmute notifications & captions" aria-label="Toggle notifications">
+            <svg id="icon-notif-on" class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M10 3.2C7.4 3.2 5.4 5.2 5.4 7.8V11.2L4 13.4H16L14.6 11.2V7.8C14.6 5.2 12.6 3.2 10 3.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.2 15.4C8.6 16.3 9.2 16.8 10 16.8C10.8 16.8 11.4 16.3 11.8 15.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <svg id="icon-notif-off" class="btn-svg hidden" viewBox="0 0 20 20" fill="none"><path d="M10 3.2C7.4 3.2 5.4 5.2 5.4 7.8V11.2L4 13.4H16L14.6 11.2V7.8C14.6 5.2 12.6 3.2 10 3.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity="0.5"/><path d="M3.5 3.5L16.5 16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <button id="btn-audio" class="dock-btn icon-only" title="Toggle ambient underwater sound" aria-label="Toggle sound">
+            <svg id="icon-audio-off" class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M3.5 7.5H6.8L11 4V16L6.8 12.5H3.5V7.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 8L17.5 12M17.5 8L14 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <svg id="icon-audio-on" class="btn-svg hidden" viewBox="0 0 20 20" fill="none"><path d="M3.5 7.5H6.8L11 4V16L6.8 12.5H3.5V7.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 7.2C15.4 8.7 15.4 11.3 14 12.8M16.2 5C18.6 7.7 18.6 12.3 16.2 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </button>
+          <button id="btn-screensaver" class="dock-btn icon-only" title="Hide HUD (H)" aria-label="Toggle HUD">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M2.5 10C4.6 6.5 7.2 5 10 5C12.8 5 15.4 6.5 17.5 10C15.4 13.5 12.8 15 10 15C7.2 15 4.6 13.5 2.5 10Z" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="2.3" fill="currentColor"/></svg>
+          </button>
+          <button id="btn-fullscreen" class="dock-btn icon-only" title="Fullscreen screensaver (F)" aria-label="Toggle fullscreen">
+            <svg class="btn-svg" viewBox="0 0 20 20" fill="none"><path d="M3.5 7.5V3.5H7.5M12.5 3.5H16.5V7.5M16.5 12.5V16.5H12.5M7.5 16.5H3.5V12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
